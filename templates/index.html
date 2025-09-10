@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Private Music Player</title>
+  <style>
+    /* General page style */
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #fbe7e7, #e7f7fb, #f5f7e7);
+      color: #333;
+      text-align: center;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    h2 {
+      margin-top: 20px;
+      font-size: 2rem;
+      color: #444;
+    }
+
+    h3 {
+      color: #666;
+      margin-top: 30px;
+    }
+
+    /* Upload box */
+    form {
+      background: #ffffffcc;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      width: 320px;
+      margin: 20px auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="file"] {
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    button {
+      background: #a3d8f4;
+      border: none;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #7cc0e4;
+      color: white;
+    }
+
+    /* Playlist */
+    #playlist {
+      list-style: none;
+      padding: 0;
+      max-width: 500px;
+      margin: 20px auto;
+      text-align: left;
+    }
+
+    #playlist li {
+      background: #ffffffb8;
+      margin: 8px 0;
+      padding: 12px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0px 2px 6px rgba(0,0,0,0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.2s;
+    }
+
+    #playlist li:hover {
+      transform: scale(1.02);
+      background: #f8f3ff;
+    }
+
+    /* Audio player */
+    audio {
+      margin: 30px auto;
+      display: block;
+      width: 80%;
+      max-width: 500px;
+      border-radius: 15px;
+      box-shadow: 0px 4px 15px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <h2>🎶 My Private Music Player</h2>
+
+  <!-- Upload Section -->
+  <h3>Upload Music</h3>
+  <form action="/upload" method="POST" enctype="multipart/form-data">
+    <input type="text" name="username" placeholder="Username" required>
+    <input type="password" name="password" placeholder="Password" required>
+    <input type="file" name="song" accept="audio/*" required>
+    <button type="submit">Upload Song</button>
+  </form>
+
+  <!-- Playlist Section -->
+  <h3>Playlist</h3>
+  <ul id="playlist"></ul>
+
+  <!-- Audio Player -->
+  <audio id="player" controls></audio>
+
+  <script>
+    let songs = [];
+    let currentIndex = 0;
+    const playlistEl = document.getElementById("playlist");
+    const player = document.getElementById("player");
+
+    // Fetch songs from backend
+    fetch("/songs")
+      .then(res => res.json())
+      .then(data => {
+        songs = data;
+        renderPlaylist();
+        if (songs.length > 0) {
+          loadSong(0);
+        }
+      });
+
+    function renderPlaylist() {
+      playlistEl.innerHTML = "";
+      songs.forEach((song, index) => {
+        let li = document.createElement("li");
+        li.innerHTML = `
+          <span>${song.title} <small>(by ${song.uploader})</small></span>
+          <span>▶️</span>
+        `;
+        li.onclick = () => {
+          loadSong(index);
+          player.play();
+        };
+        playlistEl.appendChild(li);
+      });
+    }
+
+    function loadSong(index) {
+      currentIndex = index;
+      player.src = songs[index].url;
+    }
+
+    // Auto play next song
+    player.addEventListener("ended", () => {
+      currentIndex++;
+      if (currentIndex < songs.length) {
+        loadSong(currentIndex);
+        player.play();
+      } else {
+        currentIndex = 0;
+        loadSong(currentIndex);
+        player.pause();
+      }
+    });
+  </script>
+</body>
+</html>
